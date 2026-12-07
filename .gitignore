@@ -1,0 +1,11 @@
+# Dados pessoais e microdados NUNCA vão para o repositório
+dados/bruto/
+dados/tratado/
+dados/integrado/
+dados/segredo/
+*.xlsx
+# Chave da conta de serviço: nunca no repositório (vai só nos segredos do GitHub)
+*.json
+# Os agregados são gerados e publicados pelo GitHub Actions
+saida/
+__pycache__/

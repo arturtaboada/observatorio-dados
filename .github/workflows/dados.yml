@@ -1,0 +1,71 @@
+# Atualização diária dos dados do painel do Observatório Caminhos do Trabalho.
+#
+# Baixa a planilha da coordenação com a conta de serviço (somente leitura), roda o pipeline e publica SÓ os
+# agregados (saida/static) no GitHub Pages deste repositório. O site do outro grupo lê os arquivos desse endereço.
+#
+# A planilha e os microdados existem só na máquina virtual da execução, que é apagada ao final.
+# Se o download ou o pipeline falhar, nada é publicado e continua no ar a última versão que deu certo.
+#
+# Segredos necessários (Settings → Secrets and variables → Actions):
+#   GOOGLE_CREDENTIALS  conteúdo do .json da chave da conta de serviço
+#   PLANILHA_ID         trecho do link da planilha entre /d/ e /edit
+
+name: Atualizar dados do painel
+
+on:
+  schedule:
+    # A coordenação recria a planilha de hora em hora, no minuto 14. Rodamos às 09:31 UTC = 06:31 em Brasília.
+    # Para atualizar mais vezes por dia, ex.: '31 */6 * * *' (a cada 6 horas) ou '31 * * * *' (toda hora).
+    - cron: '31 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dados
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependências
+        run: pip install --quiet -r requirements.txt
+
+      - name: Baixar a planilha
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          PLANILHA_ID: ${{ secrets.PLANILHA_ID }}
+        run: python baixar_planilha.py "$RUNNER_TEMP/planilha.xlsx"
+
+      - name: Gerar os agregados
+        run: |
+          python executar.py --planilha "$RUNNER_TEMP/planilha.xlsx"
+          # só saida/static é publicado; a planilha e os microdados são apagados mesmo assim
+          rm -f "$RUNNER_TEMP/planilha.xlsx"
+          rm -rf dados/integrado
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: saida/static
+
+  publicar:
+    needs: gerar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
