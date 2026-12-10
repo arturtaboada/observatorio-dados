@@ -75,6 +75,49 @@ def relatorio(q_t, q_i, etapas, n_arquivos, erros, ficticio, origem):
                                           encoding="utf-8")
 
 
+PAGINA = """<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados do Observatório Caminhos do Trabalho</title>
+<style>body{{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2733;max-width:760px;margin:0 auto;padding:40px 22px}}
+h1{{color:#0a284b;font-size:26px;margin:0 0 6px}} .sub{{color:#5b6775;margin:0 0 28px}} code{{background:#f3f5f8;border:1px solid #dde3ea;border-radius:4px;padding:1px 5px}}
+li{{margin:6px 0}} a{{color:#21888d}} .caixa{{background:#f6f8fa;border:1px solid #dde3ea;border-radius:8px;padding:14px 18px;margin:20px 0}}</style></head>
+<body>
+<h1>Dados do Observatório Caminhos do Trabalho</h1>
+<p class="sub">Atualizado em {gerado} (horário de Brasília).</p>
+<p>Este endereço não é uma página para leitura: ele guarda os <strong>arquivos de dados agregados</strong> que o painel do
+Observatório lê. Eles são gerados automaticamente a cada 6 horas a partir da planilha de atendimentos do projeto.</p>
+<div class="caixa">Só há totais agregados. Contagens de 1 a 4 aparecem como ocultas, e nenhum dado individual é publicado.</div>
+<h2>Arquivos</h2>
+<ul>
+<li><a href="catalogo.json"><code>catalogo.json</code></a>: indicadores, filtros, anos disponíveis e notas metodológicas.</li>
+<li><a href="unidades.json"><code>unidades.json</code></a>: unidades do projeto.</li>
+<li><a href="capacidades.json"><code>capacidades.json</code></a>: o que esta fonte de dados oferece.</li>
+<li><code>consultas/</code>: um arquivo por consulta ({n} arquivos). Exemplo:
+<a href="consultas/i%3Datendimentos%3Bg%3Duf.json"><code>consultas/i=atendimentos;g=uf.json</code></a> (pessoas atendidas por UF).</li>
+</ul>
+<h2>Indicadores</h2>
+<ul>{indicadores}</ul>
+<p>Painel: <a href="https://reginaldogamajr.github.io/Trabalho-de-computadores-e-sociedade-2026-2/">reginaldogamajr.github.io/Trabalho-de-computadores-e-sociedade-2026-2</a><br>
+Código que gera estes arquivos: <a href="https://github.com/arturtaboada/observatorio-dados">github.com/arturtaboada/observatorio-dados</a></p>
+</body></html>
+"""
+
+
+def pagina_inicial():
+    """Página index.html na raiz da publicação, para quem abrir o endereço no navegador não ver "page not found"."""
+    import html
+    static = SAIDA / "static"
+    cat = json.loads((static / "catalogo.json").read_text(encoding="utf-8"))
+    n = len(list((static / "consultas").glob("*.json")))
+    inds = "".join(f"<li><strong>{html.escape(i['titulo'])}</strong>: {html.escape(i['descricao'])}</li>"
+                   for i in cat["indicadores"])
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    gerado = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
+    (static / "index.html").write_text(PAGINA.format(gerado=gerado, n=n, indicadores=inds),
+                                       encoding="utf-8")
+
+
 def resumo_qualidade(q):
     """Resumo SÓ com contagens dos problemas encontrados na planilha: pode aparecer nos registros públicos do
     GitHub Actions. Os valores em si ficam no relatório de qualidade, que não é publicado."""
@@ -171,6 +214,7 @@ def main():
         resumo_qualidade(q)
         etapas = agregar.tabelas(pessoas, perfil)
         n_arq, _ = agregar.publicar(pessoas, ficticio=False, completo=a.completo, perfil=perfil)
+        pagina_inicial()
         n_conf, erros = agregar.conferir_publicacao()
         relatorio_real(q, etapas, n_arq, erros, a.planilha.name)
         print(f"[4] publicação: {n_arq} consultas em saida/static; supressão conferida em {n_conf} arquivos: "
