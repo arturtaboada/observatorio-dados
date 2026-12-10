@@ -2,3 +2,10 @@ aba;coluna;valor_original;valor_corrigido;motivo
 trabalhadores;localidade;Alcântara/RJ;São Gonçalo/RJ;Alcântara é bairro de São Gonçalo e não há município Alcântara no RJ
 triagem;data_triagem;2016-11-09;2026-11-09;Provável erro de digitação (2016 no lugar de 2026): o projeto começou em 2024
 trabalhadores;cbo;07210 - Técnico de enfermagem;3222-05 - Técnico de enfermagem;Código inválido (5 dígitos): a descrição corresponde ao CBO 3222-05
+trabalhadores;localidade;Ibitiara/Seabra/BA;;Duas cidades na mesma célula: sem como saber qual é. Fica vazia até a coordenação informar
+trabalhadores;cnae;Situação cadastral baixada;;Anotação no lugar do código: tratada como vazia
+trabalhadores;idade_bruta;Não respondeu mais.;;Anotação na coluna de idade: tratada como vazia
+trabalhadores;idade_bruta;atendimento médico apenas;;Anotação na coluna de idade: tratada como vazia
+trabalhadores;idade_bruta;atendimento médico e sociojurídico;;Anotação na coluna de idade: tratada como vazia
+trabalhadores;idade_bruta;atendimento médico;;Anotação na coluna de idade: tratada como vazia
+trabalhadores;idade_bruta;passou por atendimento médico;;Anotação na coluna de idade: tratada como vazia

@@ -14,9 +14,10 @@ name: Atualizar dados do painel
 
 on:
   schedule:
-    # A coordenação recria a planilha de hora em hora, no minuto 14. Rodamos às 09:31 UTC = 06:31 em Brasília.
-    # Para atualizar mais vezes por dia, ex.: '31 */6 * * *' (a cada 6 horas) ou '31 * * * *' (toda hora).
-    - cron: '31 9 * * *'
+    # A coordenação recria a planilha de hora em hora, no minuto 14. Rodamos a cada 6 horas, no minuto 31:
+    # 03:31, 09:31, 15:31 e 21:31 em Brasília (00:31, 06:31, 12:31 e 18:31 UTC). O GitHub pode atrasar o início.
+    # Para toda hora: '31 * * * *'.
+    - cron: '31 */6 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -34,9 +35,9 @@ jobs:
   gerar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -56,7 +57,7 @@ jobs:
           rm -f "$RUNNER_TEMP/planilha.xlsx"
           rm -rf dados/integrado
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: saida/static
 
@@ -68,4 +69,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

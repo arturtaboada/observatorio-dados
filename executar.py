@@ -75,6 +75,28 @@ def relatorio(q_t, q_i, etapas, n_arquivos, erros, ficticio, origem):
                                           encoding="utf-8")
 
 
+def resumo_qualidade(q):
+    """Resumo SÓ com contagens dos problemas encontrados na planilha: pode aparecer nos registros públicos do
+    GitHub Actions. Os valores em si ficam no relatório de qualidade, que não é publicado."""
+    itens = {
+        "localidades não reconhecidas": len(q["localidades_nao_resolvidas"]),
+        "CNAE sem código reconhecível": len(q["cnae"]["sem_codigo_reconhecivel"]),
+        "CBO sem código válido": len(q["cbo"]["sem_codigo_reconhecivel"]),
+        "datas de triagem descartadas": len(q["datas_triagem_descartadas"]),
+        "idades escritas como texto": q["idade"].get("texto", 0),
+        "valores desconhecidos nas etapas": sum(v.get("outro", 0) for v in q["situacao_das_etapas"].values()),
+        "correções que não encontraram o valor": sum(1 for c in q["correcoes"] if c["celulas"] == 0),
+    }
+    print("[qualidade] " + "; ".join(f"{k}: {v}" for k, v in itens.items()))
+    total = sum(itens.values())
+    if total and os.environ.get("CI", "").lower() == "true":
+        # aparece em "Annotations" no resumo da execução do GitHub
+        print(f"::warning title=Qualidade dos dados::{total} ocorrência(s) na planilha não foram resolvidas pelo "
+              "pipeline (ver contagens no passo 'Gerar os agregados'). Rode localmente e leia "
+              "dados/integrado/relatorio_qualidade.md para ver quais são.")
+    return itens
+
+
 def relatorio_real(q, etapas, n_arquivos, erros, origem):
     """Relatório de qualidade da planilha real (formato diferente do previsto; ver pipeline/planilha_real.py)."""
     def pct(a, b):
@@ -146,6 +168,7 @@ def main():
             raise SystemExit(f"Só {q['pessoas']} pessoa(s) lida(s); nada foi publicado (planilha vazia ou incompleta?)")
         print(f"[2-3] tratamento e integração: {q['pessoas']} pessoas "
               f"({q['pessoas_excluidas_por_consentimento']} excluídas por recusa do termo)")
+        resumo_qualidade(q)
         etapas = agregar.tabelas(pessoas, perfil)
         n_arq, _ = agregar.publicar(pessoas, ficticio=False, completo=a.completo, perfil=perfil)
         n_conf, erros = agregar.conferir_publicacao()
