@@ -98,7 +98,8 @@ Observatório lê. Eles são gerados automaticamente a cada 6 horas a partir da 
 <h2>Indicadores</h2>
 <ul>{indicadores}</ul>
 <p>Painel: <a href="https://reginaldogamajr.github.io/Trabalho-de-computadores-e-sociedade-2026-2/">reginaldogamajr.github.io/Trabalho-de-computadores-e-sociedade-2026-2</a><br>
-Código que gera estes arquivos: <a href="https://github.com/arturtaboada/observatorio-dados">github.com/arturtaboada/observatorio-dados</a></p>
+Código que gera estes arquivos: <a href="https://github.com/arturtaboada/observatorio-dados">github.com/arturtaboada/observatorio-dados</a><br>
+Relatório do projeto: <a href="relatorio/">relatorio/</a></p>
 </body></html>
 """
 
@@ -116,6 +117,16 @@ def pagina_inicial():
     gerado = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
     (static / "index.html").write_text(PAGINA.format(gerado=gerado, n=n, indicadores=inds),
                                        encoding="utf-8")
+
+
+def copiar_relatorio():
+    """Publica o relatório do projeto (relatorio/index.html do repositório) junto com os dados, em /relatorio/."""
+    import shutil
+    origem = RAIZ / "relatorio" / "index.html"
+    if origem.exists():
+        destino = SAIDA / "static" / "relatorio"
+        destino.mkdir(parents=True, exist_ok=True)
+        shutil.copy(origem, destino / "index.html")
 
 
 def resumo_qualidade(q):
@@ -215,6 +226,7 @@ def main():
         etapas = agregar.tabelas(pessoas, perfil)
         n_arq, _ = agregar.publicar(pessoas, ficticio=False, completo=a.completo, perfil=perfil)
         pagina_inicial()
+        copiar_relatorio()
         n_conf, erros = agregar.conferir_publicacao()
         relatorio_real(q, etapas, n_arq, erros, a.planilha.name)
         print(f"[4] publicação: {n_arq} consultas em saida/static; supressão conferida em {n_conf} arquivos: "
